@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Froggy Jump - Game Media Pembelajaran Interaktif</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Google: Fredoka & Quicksand untuk tampilan edutainment anak-anak -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Fredoka', 'Quicksand', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #22c55e;
+            border-radius: 4px;
+        }
+
+        /* Animated Water Background */
+        .water-bg {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 40%, #075985 80%, #0c4a6e 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Floating Animation for Leaves */
+        @keyframes floatPad {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(1deg); }
+        }
+
+        .leaf-pad {
+            animation: floatPad 3s ease-in-out infinite;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        }
+
+        .leaf-pad:hover {
+            transform: scale(1.04) translateY(-8px);
+        }
+
+        .leaf-pad:active {
+            transform: scale(0.95);
+        }
+
+        /* Frog Animation Classes */
+        @keyframes happyJump {
+            0% { transform: translateY(0) scale(1, 1); }
+            30% { transform: translateY(-40px) scale(0.9, 1.1) rotate(-5deg); }
+            60% { transform: translateY(-10px) scale(1.1, 0.9) rotate(5deg); }
+            80% { transform: translateY(-20px) scale(0.98, 1.02); }
+            100% { transform: translateY(0) scale(1, 1); }
+        }
+
+        @keyframes sinkWater {
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+            40% { transform: translateY(20px) scale(1.2) rotate(15deg); opacity: 0.9; }
+            100% { transform: translateY(80px) scale(0.3) rotate(45deg); opacity: 0; }
+        }
+
+        .frog-happy {
+            animation: happyJump 0.7s ease-out forwards;
+        }
+
+        .frog-sink {
+            animation: sinkWater 0.8s ease-in forwards;
+        }
+
+        /* Glassmorphism UI */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Pulse glowing effect */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(34, 197, 94, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(34, 197, 94, 0.8); }
+        }
+
+        .glow-active {
+            animation: pulseGlow 2s infinite;
+        }
+
+        /* Screen Shake on wrong answer */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .shake-screen {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col overflow-x-hidden select-none">
+
+    <!-- TOP NAVIGATION & CONTROL BAR -->
+    <header class="w-full bg-slate-950/80 backdrop-blur-md border-b border-slate-800 px-4 py-2.5 flex items-center justify-between z-50 sticky top-0 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-green-600 to-emerald-400 flex items-center justify-center shadow-lg shadow-green-900/50">
+                <span class="text-2xl">🐸</span>
+            </div>
+            <div>
+                <h1 class="text-lg md:text-xl font-bold bg-gradient-to-r from-green-400 via-emerald-300 to-teal-200 bg-clip-text text-transparent leading-tight">
+                    Froggy Jump
+                </h1>
+                <p class="text-xs text-slate-400 hidden sm:block">Game Media Pembelajaran Interaktif</p>
+            </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex items-center gap-2 md:gap-3">
+            <!-- Subject/Mode Tag Indicator -->
+            <div id="current-mode-tag" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/90 border border-slate-700 text-xs text-emerald-400 font-semibold">
+                <span id="tag-icon">📚</span>
+                <span id="tag-text">Matematika SD</span>
+            </div>
+
+            <!-- Weather Effect Toggle -->
+            <button id="btn-weather" title="Efek Hujan Air" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition border border-slate-700">
+                <svg id="icon-rain" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 19v2m-4-1v2m-4-2v2"></path></svg>
+            </button>
+
+            <!-- Sound BGM & SFX Toggle -->
+            <button id="btn-sound" title="Musik & Suara" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition border border-slate-700">
+                <svg id="icon-sound-on" class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                <svg id="icon-sound-off" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>
+            </button>
+
+            <!-- Custom Question Bank Modal Trigger -->
+            <button id="btn-bank" title="Kelola Soal / Tambah Materi" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition border border-slate-700 flex items-center gap-1.5 font-medium text-xs">
+                <span>✏️ Soal</span>
+            </button>
+
+            <!-- Fullscreen Button -->
+            <button id="btn-fullscreen" title="Layar Penuh (Full Screen)" class="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-md shadow-emerald-900/30">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+        
+        <!-- WATER & RAIN CANVAS OVERLAY -->
+        <canvas id="water-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+        <!-- SCREEN 1: MAIN MENU & GAME SETUP -->
+        <section id="screen-menu" class="flex-1 flex items-center justify-center p-4 z-20 overflow-y-auto">
+            <div class="max-w-4xl w-full glass-card rounded-3xl p-6 md:p-8 border border-slate-700/60 shadow-2xl space-y-6 my-auto">
+                
+                <div class="text-center space-y-2">
+                    <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-xs uppercase tracking-wider border border-emerald-500/30">
+                        Interactive Learning Game
+                    </div>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-white tracking-wide">
+                        Lompat Katak Pintar
+                    </h2>
+                    <p class="text-slate-300 text-sm md:text-base max-w-xl mx-auto">
+                        Bantu katak melompat ke daun teratai bernomor jawaban benar! Hindari jawaban salah agar katak tidak tenggelam di danau.
+                    </p>
+                </div>
+
+                <!-- SELECT MATERI & TARGET KELAS -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700/80 space-y-2">
+                        <label class="block text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                            1. Pilih Materi Pelajaran
+                        </label>
+                        <select id="select-subject" class="w-full bg-slate-900 text-white rounded-xl px-3 py-2.5 border border-slate-700 focus:outline-none focus:border-emerald-500 font-medium text-sm">
+                            <option value="math">Perkalian & Pembagian (Matematika SD)</option>
+                            <option value="science">Tata Surya & Kebumian (IPA SD/SMP)</option>
+                            <option value="biology">Ciri-Ciri Makhluk Hidup (Biologi SD/SMP)</option>
+                            <option value="english">Vocabulary & Grammar (Bahasa Inggris)</option>
+                            <option value="custom">Materi Custom (Buatan Guru/Siswa)</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700/80 space-y-2">
+                        <label class="block text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                            2. Target Kelas / Tingkat
+                        </label>
+                        <select id="select-grade" class="w-full bg-slate-900 text-white rounded-xl px-3 py-2.5 border border-slate-700 focus:outline-none focus:border-emerald-500 font-medium text-sm">
+                            <option value="Kelas 2 - 3 SD">Siswa Kelas 2 - 3 SD (Dasar)</option>
+                            <option value="Kelas 4 - 6 SD">Siswa Kelas 4 - 6 SD (Menengah)</option>
+                            <option value="Kelas 7 - 9 SMP">Siswa Kelas 7 - 9 SMP (Lanjutan)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SELECT GAME MODE (SOLO, DUEL, SQUAD) -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold text-emerald-400 uppercase tracking-wider text-center">
+                        3. Pilih Mode Permainan
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        
+                        <!-- Solo Mode -->
+                        <button type="button" data-mode="solo" class="btn-mode-select active bg-slate-800 hover:bg-slate-700 border-2 border-emerald-500 rounded-2xl p-4 text-left transition relative flex flex-col justify-between group shadow-lg">
+                            <div>
+                                <div class="text-3xl mb-2">🧑‍💻</div>
+                                <h3 class="font-bold text-white text-base">Solo Mode</h3>
+                                <p class="text-xs text-slate-400 mt-1">1 Pemain (Layar Penuh Mandiri)</p>
+                            </div>
+                            <span class="mt-3 text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-md font-semibold self-start border border-emerald-500/30">Standard</span>
+                        </button>
+
+                        <!-- Duel Mode -->
+                        <button type="button" data-mode="duel" class="btn-mode-select bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 rounded-2xl p-4 text-left transition relative flex flex-col justify-between group">
+                            <div>
+                                <div class="text-3xl mb-2">⚔️</div>
+                                <h3 class="font-bold text-white text-base">Duel Mode</h3>
+                                <p class="text-xs text-slate-400 mt-1">2 Pemain (Split-Screen Vertikal)</p>
+                            </div>
+                            <span class="mt-3 text-[10px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-md font-semibold self-start border border-sky-500/30">Head-to-Head</span>
+                        </button>
+
+                        <!-- Squad Mode -->
+                        <button type="button" data-mode="squad" class="btn-mode-select bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 rounded-2xl p-4 text-left transition relative flex flex-col justify-between group">
+                            <div>
+                                <div class="text-3xl mb-2">🐸🐸🐸🐸</div>
+                                <h3 class="font-bold text-white text-base">Squad Mode</h3>
+                                <p class="text-xs text-slate-400 mt-1">4 Pemain (Kompetisi 4 Jalur)</p>
+                            </div>
+                            <span class="mt-3 text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-md font-semibold self-start border border-purple-500/30">Multiplayer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PLAYER NAME INPUTS (Dynamic based on mode) -->
+                <div id="player-names-container" class="bg-slate-800/50 p-4 rounded-2xl border border-slate-700/50 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-emerald-400">Pemain 1 (Katak Hijau):</label>
+                        <input type="text" id="p1-name" value="Pemain 1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div id="p2-input-wrap" class="space-y-1 hidden">
+                        <label class="text-xs font-semibold text-sky-400">Pemain 2 (Katak Biru):</label>
+                        <input type="text" id="p2-name" value="Pemain 2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div id="p3-input-wrap" class="space-y-1 hidden">
+                        <label class="text-xs font-semibold text-amber-400">Pemain 3 (Katak Kuning):</label>
+                        <input type="text" id="p3-name" value="Pemain 3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div id="p4-input-wrap" class="space-y-1 hidden">
+                        <label class="text-xs font-semibold text-rose-400">Pemain 4 (Katak Merah):</label>
+                        <input type="text" id="p4-name" value="Pemain 4" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-rose-500">
+                    </div>
+                </div>
+
+                <!-- START GAME BUTTON -->
+                <button id="btn-start-game" class="w-full py-4 rounded-2xl bg-gradient-to-r from-green-500 via-emerald-500 to-teal-600 hover:from-green-400 hover:to-teal-500 font-extrabold text-xl text-white shadow-xl shadow-green-900/40 hover:shadow-green-900/60 transition-all transform active:scale-95 flex items-center justify-center gap-3">
+                    <span>🐸 MULAI PERMAINAN!</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: GAMEPLAY PLAYFIELD AREA -->
+        <section id="screen-gameplay" class="flex-1 hidden water-bg relative z-20 flex flex-col overflow-hidden">
+            <!-- Dynamic Grid Container for Players (Solo, Duel, Squad) -->
+            <div id="gameplay-grid" class="flex-1 grid grid-cols-1 divide-x divide-slate-700/50 w-full h-full relative z-20">
+                <!-- Player Lanes injected dynamically via JavaScript -->
+            </div>
+        </section>
+
+        <!-- MODAL: WINNER / GAME OVER LEADERBOARD -->
+        <div id="modal-result" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+            <div class="max-w-md w-full glass-card border border-emerald-500/40 rounded-3xl p-6 text-center space-y-5 shadow-2xl relative overflow-hidden animate-bounce-short">
+                
+                <div class="text-6xl animate-bounce">🏆</div>
+                <div class="space-y-1">
+                    <h2 class="text-3xl font-extrabold text-white">Permainan Selesai!</h2>
+                    <p id="winner-announcement" class="text-emerald-400 font-bold text-lg">Pemain 1 Menang!</p>
+                </div>
+
+                <!-- Leaderboard Table -->
+                <div id="result-leaderboard" class="space-y-2 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 text-left text-sm">
+                    <!-- Dynamic Score rows -->
+                </div>
+
+                <div class="flex gap-3">
+                    <button id="btn-restart" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition shadow-lg">
+                        🔄 Main Lagi
+                    </button>
+                    <button id="btn-back-menu" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-300 transition border border-slate-700">
+                        🏠 Menu Utama
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: CUSTOM QUESTION BANK EDITOR -->
+        <div id="modal-bank" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+            <div class="max-w-2xl w-full glass-card border border-slate-700 rounded-3xl p-6 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                        ✏️ Editor Soal Custom
+                    </h3>
+                    <button id="btn-close-bank" class="text-slate-400 hover:text-white text-2xl font-bold">&times;</button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto space-y-4 pr-1">
+                    <!-- Form Tambah Soal Baru -->
+                    <div class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-3">
+                        <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Tambah Soal Baru:</h4>
+                        <div>
+                            <input type="text" id="new-q-text" placeholder="Tuliskan pertanyaan soal..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] text-slate-400">Pilihan A:</label>
+                                <input type="text" id="new-opt-0" placeholder="Pilihan A" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-400">Pilihan B:</label>
+                                <input type="text" id="new-opt-1" placeholder="Pilihan B" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-400">Pilihan C:</label>
+                                <input type="text" id="new-opt-2" placeholder="Pilihan C" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-400">Pilihan D:</label>
+                                <input type="text" id="new-opt-3" placeholder="Pilihan D" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs text-slate-300">Jawaban Benar:</label>
+                                <select id="new-q-correct" class="bg-slate-800 text-white text-xs rounded-lg px-2 py-1 border border-slate-700">
+                                    <option value="0">Pilihan A</option>
+                                    <option value="1">Pilihan B</option>
+                                    <option value="2">Pilihan C</option>
+                                    <option value="3">Pilihan D</option>
+                                </select>
+                            </div>
+                            <button id="btn-add-custom-q" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs shadow-md">
+                                + Simpan Soal
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lista Soal Custom -->
+                    <div class="space-y-2">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Daftar Soal Custom Saat Ini:</h4>
+                        <div id="custom-questions-list" class="space-y-2">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        /* ==========================================================================
+           1. AUDIO ENGINE (Web Audio API Synthesizer)
+           ========================================================================== */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.bgmInterval = null;
+                this.bgmStep = 0;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playJump() {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(450, now + 0.15);
+
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playCorrect() {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6 (Arpeggio)
+                
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+                    gain.gain.setValueAtTime(0.25, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.25);
+                });
+            }
+
+            playWrongSplash() {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                // Low pitch bend down sweep + noise burst for water splash
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.4);
+
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+
+            playVictory() {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const melody = [
+                    { f: 523.25, d: 0.15 }, { f: 659.25, d: 0.15 },
+                    { f: 783.99, d: 0.15 }, { f: 1046.50, d: 0.4 }
+                ];
+
+                let time = now;
+                melody.forEach(note => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(note.f, time);
+
+                    gain.gain.setValueAtTime(0.3, time);
+                    gain.gain.exponentialRampToValueAtTime(0.01, time + note.d);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(time);
+                    osc.stop(time + note.d);
+                    time += note.d;
+                });
+            }
+
+            toggleBGM(play) {
+                if (!play || !this.enabled) {
+                    if (this.bgmInterval) clearInterval(this.bgmInterval);
+                    this.bgmInterval = null;
+                    return;
+                }
+                this.init();
+                if (this.bgmInterval) return;
+
+                // Simple cheerful marimba-style chiptune loop
+                const melody = [261.63, 329.63, 392.00, 329.63, 440.00, 392.00, 329.63, 293.66];
+                this.bgmStep = 0;
+
+                this.bgmInterval = setInterval(() => {
+                    if (!this.enabled) return;
+                    const freq = melody[this.bgmStep % melody.length];
+                    this.bgmStep++;
+
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                }, 240);
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /* ==========================================================================
+           2. QUESTION BANK DATABASE & CUSTOM EDITOR LOGIC
+           ========================================================================== */
+        const DEFAULT_QUESTION_BANKS = {
+            math: [
+                { q: "Berapakah hasil dari 7 × 8 ?", options: ["54", "56", "64", "48"], correct: 1 },
+                { q: "Berapakah hasil dari 54 ÷ 6 ?", options: ["8", "7", "9", "6"], correct: 2 },
+                { q: "Berapakah hasil dari 9 × 9 ?", options: ["81", "72", "90", "64"], correct: 0 },
+                { q: "Berapakah hasil dari 12 × 4 ?", options: ["44", "48", "52", "36"], correct: 1 },
+                { q: "Berapakah hasil dari 81 ÷ 9 ?", options: ["7", "8", "9", "10"], correct: 2 },
+                { q: "Berapakah hasil dari 15 × 3 ?", options: ["45", "35", "50", "40"], correct: 0 },
+                { q: "Berapakah hasil dari 72 ÷ 8 ?", options: ["8", "9", "7", "6"], correct: 1 },
+                { q: "Berapakah hasil dari 11 × 6 ?", options: ["66", "77", "55", "60"], correct: 0 },
+                { q: "Berapakah hasil dari 48 ÷ 4 ?", options: ["10", "12", "14", "16"], correct: 1 },
+                { q: "Berapakah hasil dari 14 × 5 ?", options: ["60", "70", "80", "65"], correct: 1 }
+            ],
+            science: [
+                { q: "Planet terbesar dalam Tata Surya adalah...", options: ["Bumi", "Mars", "Jupiter", "Saturnus"], correct: 2 },
+                { q: "Planet yang dikenal sebagai Planet Merah adalah...", options: ["Venus", "Mars", "Merkurius", "Neptunus"], correct: 1 },
+                { q: "Pusat dari sistem Tata Surya kita adalah...", options: ["Bumi", "Matahari", "Bulan", "Jupiter"], correct: 1 },
+                { q: "Satelit alami yang mengelilingi planet Bumi adalah...", options: ["Titan", "Phobos", "Bulan", "Europa"], correct: 2 },
+                { q: "Planet yang memiliki sistem cincin paling indah & jelas adalah...", options: ["Saturnus", "Uranus", "Jupiter", "Venus"], correct: 0 },
+                { q: "Benda langit yang terbakar di atmosfer dan disebut bintang jatuh adalah...", options: ["Komet", "Meteor", "Asteroid", "Galaksi"], correct: 1 },
+                { q: "Planet terdekat dengan Matahari adalah...", options: ["Venus", "Bumi", "Merkurius", "Mars"], correct: 2 },
+                { q: "Garis edar berbentuk elips yang dilalui planet saat mengelilingi Matahari disebut...", options: ["Rotasi", "Orbit", "Revolusi", "Ekuator"], correct: 1 }
+            ],
+            biology: [
+                { q: "Tumbuhan putri malu mengatupkan daunnya saat disentuh. Ini membuktikan makhluk hidup...", options: ["Bernapas", "Peka terhadap rangsang", "Tumbuh besar", "Pindah tempat"], correct: 1 },
+                { q: "Proses pembuatan makanan pada tumbuhan hijau dengan bantuan cahaya matahari disebut...", options: ["Respirasi", "Fotosintesis", "Adaptasi", "Oksidasi"], correct: 1 },
+                { q: "Alat pernapasan utama pada ikan saat berada di dalam air adalah...", options: ["Paru-paru", "Kulit", "Insang", "Trakea"], correct: 2 },
+                { q: "Perubahan ukuran tubuh makhluk hidup dari kecil menjadi besar dinamakan...", options: ["Tumbuh", "Berkembang biak", "Respirasi", "Evolusi"], correct: 0 },
+                { q: "Gas yang dihirup manusia dan hewan untuk bernapas adalah...", options: ["Karbondioksida", "Oksigen", "Nitrogen", "Hidrogen"], correct: 1 },
+                { q: "Proses menghasilkan keturunan pada makhluk hidup bertujuan untuk...", options: ["Melestarikan jenisnya", "Menjaga suhu tubuh", "Membuat makanan", "Mencerna nutrisi"], correct: 0 }
+            ],
+            english: [
+                { q: "What is the Indonesian word for 'Frog'?", options: ["Kelinci", "Katak", "Kucing", "Kura-kura"], correct: 1 },
+                { q: "Choose the correct English word for 'Matahari':", options: ["Moon", "Star", "Sun", "Sky"], correct: 2 },
+                { q: "Translate to English: 'Saya suka belajar'", options: ["I like learning", "I play game", "I sleep well", "I eat food"], correct: 0 },
+                { q: "Which one is an amphibian animal?", options: ["Eagle", "Frog", "Lion", "Shark"], correct: 1 },
+                { q: "What color is a typical fresh leaf?", options: ["Red", "Blue", "Green", "Yellow"], correct: 2 }
+            ],
+            custom: [
+                { q: "Contoh Soal Custom 1: Berapa hasil 10 + 10?", options: ["10", "20", "30", "40"], correct: 1 },
+                { q: "Contoh Soal Custom 2: Ibu kota Negara Indonesia adalah...", options: ["Bandung", "Surabaya", "Jakarta", "Medan"], correct: 2 }
+            ]
+        };
+
+        // Load Custom Questions from LocalStorage if available
+        let customQuestions = JSON.parse(localStorage.getItem('froggy_custom_questions')) || DEFAULT_QUESTION_BANKS.custom;
+
+        function saveCustomQuestions() {
+            localStorage.setItem('froggy_custom_questions', JSON.stringify(customQuestions));
+            DEFAULT_QUESTION_BANKS.custom = customQuestions;
+            renderCustomQuestionsList();
+        }
+
+        function renderCustomQuestionsList() {
+            const container = document.getElementById('custom-questions-list');
+            container.innerHTML = '';
+            if (customQuestions.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-500 italic">Belum ada soal custom. Buat soal baru di atas!</div>`;
+                return;
+            }
+            customQuestions.forEach((q, idx) => {
+                const item = document.createElement('div');
+                item.className = 'bg-slate-800/80 p-3 rounded-xl border border-slate-700 flex items-center justify-between gap-2 text-xs';
+                item.innerHTML = `
+                    <div class="truncate flex-1">
+                        <span class="font-bold text-emerald-400">#${idx + 1}</span> 
+                        <span class="text-white font-medium">${q.q}</span>
+                        <div class="text-[10px] text-slate-400">Jwb Benar: ${q.options[q.correct]}</div>
+                    </div>
+                    <button onclick="deleteCustomQuestion(${idx})" class="p-1.5 bg-rose-600/30 hover:bg-rose-600 text-rose-300 hover:text-white rounded-lg transition">
+                        🗑️
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function deleteCustomQuestion(index) {
+            customQuestions.splice(index, 1);
+            saveCustomQuestions();
+        }
+
+        /* ==========================================================================
+           3. CANVAS WATER, RAIN & PARTICLES ENGINE
+           ========================================================================== */
+        class CanvasEffects {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.rainActive = false;
+                this.drops = [];
+                this.ripples = [];
+                this.particles = [];
+                this.resize();
+
+                window.addEventListener('resize', () => this.resize());
+                this.loop();
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            addRipple(x, y, maxR = 40, color = 'rgba(255, 255, 255, 0.7)') {
+                this.ripples.push({ x, y, radius: 2, maxR, alpha: 1, color });
+            }
+
+            addSplash(x, y) {
+                // Generate water splash droplets
+                for (let i = 0; i < 25; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 2 + Math.random() * 6;
+                    this.particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 3,
+                        radius: 2 + Math.random() * 3,
+                        alpha: 1,
+                        gravity: 0.25
+                    });
+                }
+                this.addRipple(x, y, 70, 'rgba(56, 189, 248, 0.9)');
+            }
+
+            loop() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // 1. Rain Effect
+                if (this.rainActive) {
+                    if (this.drops.length < 80) {
+                        this.drops.push({
+                            x: Math.random() * this.canvas.width,
+                            y: -20,
+                            speed: 8 + Math.random() * 8,
+                            len: 12 + Math.random() * 10
+                        });
+                    }
+
+                    this.ctx.strokeStyle = 'rgba(186, 230, 253, 0.4)';
+                    this.ctx.lineWidth = 1.5;
+                    this.ctx.beginPath();
+                    for (let i = this.drops.length - 1; i >= 0; i--) {
+                        const d = this.drops[i];
+                        d.y += d.speed;
+                        this.ctx.moveTo(d.x, d.y);
+                        this.ctx.lineTo(d.x, d.y + d.len);
+
+                        if (d.y > this.canvas.height) {
+                            if (Math.random() < 0.3) {
+                                this.addRipple(d.x, this.canvas.height - 20, 15, 'rgba(186, 230, 253, 0.3)');
+                            }
+                            this.drops.splice(i, 1);
+                        }
+                    }
+                    this.ctx.stroke();
+                }
+
+                // 2. Water Ripples Effect
+                for (let i = this.ripples.length - 1; i >= 0; i--) {
+                    const r = this.ripples[i];
+                    r.radius += 1.8;
+                    r.alpha -= 0.02;
+
+                    this.ctx.beginPath();
+                    this.ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                    this.ctx.strokeStyle = r.color.replace('0.7', r.alpha.toFixed(2)).replace('0.9', r.alpha.toFixed(2));
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+
+                    if (r.alpha <= 0) {
+                        this.ripples.splice(i, 1);
+                    }
+                }
+
+                // 3. Water Splash Particles Effect
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.alpha -= 0.025;
+
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    this.ctx.fillStyle = `rgba(186, 230, 253, ${Math.max(0, p.alpha)})`;
+                    this.ctx.fill();
+
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        const waterCanvas = new CanvasEffects(document.getElementById('water-canvas'));
+
+        /* ==========================================================================
+           4. GAME STATE MACHINE & MULTIPLAYER CONTROLLER
+           ========================================================================== */
+        const FROG_COLORS = [
+            { name: "Hijau", body: "#22c55e", dark: "#15803d", eye: "#ffffff" },
+            { name: "Biru", body: "#0284c7", dark: "#0369a1", eye: "#ffffff" },
+            { name: "Kuning", body: "#eab308", dark: "#ca8a04", eye: "#ffffff" },
+            { name: "Merah", body: "#f43f5e", dark: "#be123c", eye: "#ffffff" }
+        ];
+
+        class FroggyGameController {
+            constructor() {
+                this.mode = 'solo'; // solo, duel, squad
+                this.subjectKey = 'math';
+                this.gradeText = 'Kelas 2 - 3 SD';
+                this.players = [];
+                this.questions = [];
+                this.isGameActive = false;
+
+                this.initUIListeners();
+            }
+
+            initUIListeners() {
+                // Mode Select Buttons
+                document.querySelectorAll('.btn-mode-select').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.btn-mode-select').forEach(b => {
+                            b.classList.remove('border-emerald-500', 'active');
+                            b.classList.add('border-slate-700');
+                        });
+                        const selectedBtn = e.currentTarget;
+                        selectedBtn.classList.remove('border-slate-700');
+                        selectedBtn.classList.add('border-emerald-500', 'active');
+                        
+                        this.mode = selectedBtn.dataset.mode;
+                        this.updatePlayerInputsVisibility();
+                    });
+                });
+
+                // Start Game Button
+                document.getElementById('btn-start-game').addEventListener('click', () => {
+                    sound.init();
+                    this.startGame();
+                });
+
+                // Fullscreen Button
+                document.getElementById('btn-fullscreen').addEventListener('click', () => {
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen().catch(err => console.log(err));
+                    } else {
+                        if (document.exitFullscreen) document.exitFullscreen();
+                    }
+                });
+
+                // Weather Button
+                document.getElementById('btn-weather').addEventListener('click', (e) => {
+                    waterCanvas.rainActive = !waterCanvas.rainActive;
+                    e.currentTarget.classList.toggle('bg-sky-600/40', waterCanvas.rainActive);
+                });
+
+                // Sound Toggle Button
+                document.getElementById('btn-sound').addEventListener('click', () => {
+                    sound.enabled = !sound.enabled;
+                    document.getElementById('icon-sound-on').classList.toggle('hidden', !sound.enabled);
+                    document.getElementById('icon-sound-off').classList.toggle('hidden', sound.enabled);
+                    sound.toggleBGM(sound.enabled && this.isGameActive);
+                });
+
+                // Bank Custom Questions Modal Triggers
+                document.getElementById('btn-bank').addEventListener('click', () => {
+                    renderCustomQuestionsList();
+                    document.getElementById('modal-bank').classList.remove('hidden');
+                });
+                document.getElementById('btn-close-bank').addEventListener('click', () => {
+                    document.getElementById('modal-bank').classList.add('hidden');
+                });
+
+                // Add Custom Question Form Submit
+                document.getElementById('btn-add-custom-q').addEventListener('click', () => {
+                    const qText = document.getElementById('new-q-text').value.trim();
+                    const opts = [
+                        document.getElementById('new-opt-0').value.trim(),
+                        document.getElementById('new-opt-1').value.trim(),
+                        document.getElementById('new-opt-2').value.trim(),
+                        document.getElementById('new-opt-3').value.trim()
+                    ];
+                    const correctIdx = parseInt(document.getElementById('new-q-correct').value);
+
+                    if (!qText || opts.some(o => !o)) {
+                        alert('Harap isi semua teks pertanyaan dan 4 pilihan jawaban!');
+                        return;
+                    }
+
+                    customQuestions.push({ q: qText, options: opts, correct: correctIdx });
+                    saveCustomQuestions();
+
+                    // Reset form
+                    document.getElementById('new-q-text').value = '';
+                    document.getElementById('new-opt-0').value = '';
+                    document.getElementById('new-opt-1').value = '';
+                    document.getElementById('new-opt-2').value = '';
+                    document.getElementById('new-opt-3').value = '';
+                });
+
+                // Restart & Back Buttons
+                document.getElementById('btn-restart').addEventListener('click', () => {
+                    document.getElementById('modal-result').classList.add('hidden');
+                    this.startGame();
+                });
+                document.getElementById('btn-back-menu').addEventListener('click', () => {
+                    document.getElementById('modal-result').classList.add('hidden');
+                    document.getElementById('screen-gameplay').classList.add('hidden');
+                    document.getElementById('screen-menu').classList.remove('hidden');
+                    this.isGameActive = false;
+                    sound.toggleBGM(false);
+                });
+            }
+
+            updatePlayerInputsVisibility() {
+                const p2 = document.getElementById('p2-input-wrap');
+                const p3 = document.getElementById('p3-input-wrap');
+                const p4 = document.getElementById('p4-input-wrap');
+
+                p2.classList.add('hidden');
+                p3.classList.add('hidden');
+                p4.classList.add('hidden');
+
+                if (this.mode === 'duel') {
+                    p2.classList.remove('hidden');
+                } else if (this.mode === 'squad') {
+                    p2.classList.remove('hidden');
+                    p3.classList.remove('hidden');
+                    p4.classList.remove('hidden');
+                }
+            }
+
+            getFrogSVG(colorObj, stateClass = "") {
+                return `
+                <div class="relative w-20 h-20 md:w-28 md:h-28 mx-auto transition-transform duration-300 ${stateClass}">
+                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-xl">
+                        <!-- Legs -->
+                        <ellipse cx="25" cy="70" rx="14" ry="10" fill="${colorObj.dark}" transform="rotate(-20 25 70)"/>
+                        <ellipse cx="75" cy="70" rx="14" ry="10" fill="${colorObj.dark}" transform="rotate(20 75 70)"/>
+                        
+                        <!-- Main Body -->
+                        <ellipse cx="50" cy="55" rx="35" ry="30" fill="${colorObj.body}" />
+                        
+                        <!-- Belly -->
+                        <ellipse cx="50" cy="62" rx="22" ry="18" fill="#fef08a" opacity="0.85"/>
+                        
+                        <!-- Eyes Left -->
+                        <circle cx="33" cy="30" r="13" fill="${colorObj.body}" />
+                        <circle cx="33" cy="30" r="9" fill="${colorObj.eye}" />
+                        <circle cx="35" cy="28" r="4" fill="#0f172a" />
+                        <circle cx="37" cy="26" r="1.5" fill="#ffffff" />
+
+                        <!-- Eyes Right -->
+                        <circle cx="67" cy="30" r="13" fill="${colorObj.body}" />
+                        <circle cx="67" cy="30" r="9" fill="${colorObj.eye}" />
+                        <circle cx="65" cy="28" r="4" fill="#0f172a" />
+                        <circle cx="67" cy="26" r="1.5" fill="#ffffff" />
+
+                        <!-- Cute Cheeks -->
+                        <circle cx="28" cy="52" r="5" fill="#f43f5e" opacity="0.4" />
+                        <circle cx="72" cy="52" r="5" fill="#f43f5e" opacity="0.4" />
+
+                        <!-- Smile Mouth -->
+                        <path d="M 40 58 Q 50 66 60 58" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none" />
+                    </svg>
+                </div>
+                `;
+            }
+
+            /* ==========================================================================
+               ========================================================================== */
+            startGame() {
+                this.subjectKey = document.getElementById('select-subject').value;
+                this.gradeText = document.getElementById('select-grade').value;
+
+                // Load Questions
+                const rawBank = DEFAULT_QUESTION_BANKS[this.subjectKey] || DEFAULT_QUESTION_BANKS.math;
+                // Shuffle copy of questions
+                this.questions = [...rawBank].sort(() => Math.random() - 0.5);
+
+                if (this.questions.length === 0) {
+                    alert('Belum ada soal pada materi ini!');
+                    return;
+                }
+
+                // Setup Player Objects
+                let numPlayers = 1;
+                if (this.mode === 'duel') numPlayers = 2;
+                if (this.mode === 'squad') numPlayers = 4;
+
+                this.players = [];
+                for (let i = 0; i < numPlayers; i++) {
+                    const nameInput = document.getElementById(`p${i+1}-name`);
+                    this.players.push({
+                        id: i + 1,
+                        name: nameInput ? nameInput.value.trim() : `Pemain ${i+1}`,
+                        color: FROG_COLORS[i % FROG_COLORS.length],
+                        score: 0,
+                        lives: 3,
+                        currentQIndex: 0,
+                        frogState: '' // 'frog-happy', 'frog-sink'
+                    });
+                }
+
+                // Update Tag Info Bar
+                const subjectNames = {
+                    math: 'Perkalian & Pembagian',
+                    science: 'Tata Surya IPA',
+                    biology: 'Ciri Makhluk Hidup',
+                    english: 'Bahasa Inggris',
+                    custom: 'Soal Custom'
+                };
+                document.getElementById('tag-text').textContent = `${subjectNames[this.subjectKey]} (${this.gradeText})`;
+                document.getElementById('current-mode-tag').classList.remove('hidden');
+
+                // Switch Screen
+                document.getElementById('screen-menu').classList.add('hidden');
+                document.getElementById('screen-gameplay').classList.remove('hidden');
+
+                this.isGameActive = true;
+                sound.toggleBGM(true);
+
+                // Build Gameplay UI Grid
+                this.renderGameplayGrid();
+            }
+
+            renderGameplayGrid() {
+                const grid = document.getElementById('gameplay-grid');
+                grid.innerHTML = '';
+
+                // Adjust grid columns
+                grid.className = `flex-1 grid w-full h-full relative z-20 gap-2 p-2 sm:p-4 ${
+                    this.players.length === 1 ? 'grid-cols-1' :
+                    this.players.length === 2 ? 'grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-700/60' :
+                    'grid-cols-1 sm:grid-cols-2 md:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-700/60'
+                }`;
+
+                this.players.forEach(p => {
+                    const lane = document.createElement('div');
+                    lane.id = `player-lane-${p.id}`;
+                    lane.className = "flex flex-col justify-between h-full space-y-3 p-3 bg-slate-950/40 rounded-2xl border border-white/10 backdrop-blur-sm relative overflow-hidden";
+                    
+                    this.updateLaneHTML(lane, p);
+                    grid.appendChild(lane);
+                });
+            }
+
+            updateLaneHTML(laneElement, player) {
+                const q = this.questions[player.currentQIndex % this.questions.length];
+                
+                laneElement.innerHTML = `
+                    <!-- Top Player Header Status -->
+                    <div class="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 shadow-md">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full" style="background-color: ${player.color.body}"></span>
+                            <span class="font-bold text-xs sm:text-sm text-white truncate max-w-[100px]">${player.name}</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs font-bold">
+                            <div class="text-emerald-400">Poin: <span class="text-white text-sm">${player.score}</span></div>
+                            <div class="text-rose-400">❤️ <span class="text-white">${player.lives}</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Question Card Display -->
+                    <div class="glass-card rounded-2xl p-4 text-center border border-slate-700/80 shadow-lg relative my-auto">
+                        <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block mb-1">Soal #${(player.currentQIndex + 1)}</span>
+                        <h3 class="text-base sm:text-lg font-bold text-white leading-snug">${q.q}</h3>
+                    </div>
+
+                    <!-- Frog Display & Water Surface -->
+                    <div class="relative py-2 flex flex-col items-center justify-center my-auto min-h-[120px]" id="frog-area-${player.id}">
+                        ${this.getFrogSVG(player.color, player.frogState)}
+                        <!-- Current Pad Base under Frog -->
+                        <div class="w-24 h-5 bg-emerald-800/80 rounded-full border-2 border-emerald-500 shadow-lg shadow-emerald-900/50 mt-[-10px] flex items-center justify-center">
+                            <span class="text-[9px] text-emerald-200 font-bold uppercase tracking-widest">LANDING</span>
+                        </div>
+                    </div>
+
+                    <!-- Answer Lily Pads Choices Grid (4 Choices) -->
+                    <div class="grid grid-cols-2 gap-2 sm:gap-3 pt-2">
+                        ${q.options.map((optText, optIdx) => `
+                            <button onclick="window.gameApp.handleAnswer(${player.id}, ${optIdx}, event)" 
+                                    class="leaf-pad bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-900 hover:from-emerald-500 hover:to-teal-600 border-2 border-emerald-400/80 rounded-2xl p-3 sm:p-4 text-center shadow-lg relative group flex flex-col items-center justify-center min-h-[64px]">
+                                <span class="absolute top-1 left-2 text-[10px] font-bold text-emerald-300 opacity-70">${['A','B','C','D'][optIdx]}</span>
+                                <span class="font-bold text-white text-xs sm:text-sm md:text-base leading-tight">${optText}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            /* ==========================================================================
+               ========================================================================== */
+            handleAnswer(playerId, selectedOptionIdx, event) {
+                if (!this.isGameActive) return;
+
+                const player = this.players.find(p => p.id === playerId);
+                if (!player || player.lives <= 0) return;
+
+                const q = this.questions[player.currentQIndex % this.questions.length];
+                const isCorrect = selectedOptionIdx === q.correct;
+
+                const clickX = event.clientX || window.innerWidth / 2;
+                const clickY = event.clientY || window.innerHeight / 2;
+
+                const laneElem = document.getElementById(`player-lane-${playerId}`);
+
+                if (isCorrect) {
+                    // JAWABAN BENAR!
+                    sound.playJump();
+                    setTimeout(() => sound.playCorrect(), 150);
+
+                    waterCanvas.addRipple(clickX, clickY, 50, 'rgba(34, 197, 94, 0.8)');
+                    
+                    player.score += 100;
+                    player.frogState = 'frog-happy';
+                    player.currentQIndex++;
+
+                    // Visual Happy animation update
+                    this.updateLaneHTML(laneElem, player);
+
+                    // Check Win condition in Squad/Duel or max score
+                    if (player.score >= 1000) {
+                        this.endGame(player);
+                        return;
+                    }
+                } else {
+                    // JAWABAN SALAH / TENGGELAM!
+                    sound.playWrongSplash();
+                    waterCanvas.addSplash(clickX, clickY);
+
+                    player.lives--;
+                    player.frogState = 'frog-sink';
+
+                    // Screen shake effect
+                    if (laneElem) {
+                        laneElem.classList.add('shake-screen');
+                        setTimeout(() => laneElem.classList.remove('shake-screen'), 400);
+                    }
+
+                    // Re-render lane with sinking frog
+                    this.updateLaneHTML(laneElem, player);
+
+                    // Check if player eliminated or all players out
+                    if (player.lives <= 0) {
+                        const activePlayers = this.players.filter(p => p.lives > 0);
+                        if (activePlayers.length === 0) {
+                            this.endGame();
+                            return;
+                        }
+                    } else {
+                        // Reset frog state after short delay
+                        setTimeout(() => {
+                            player.frogState = '';
+                            this.updateLaneHTML(laneElem, player);
+                        }, 800);
+                    }
+                }
+            }
+
+            endGame(winnerPlayer = null) {
+                this.isGameActive = false;
+                sound.toggleBGM(false);
+                sound.playVictory();
+
+                // Determine winner by highest score if not specified
+                if (!winnerPlayer) {
+                    const sorted = [...this.players].sort((a, b) => b.score - a.score);
+                    winnerPlayer = sorted[0];
+                }
+
+                const announce = document.getElementById('winner-announcement');
+                announce.textContent = `${winnerPlayer.name} Menang! 🎉 (Skor: ${winnerPlayer.score})`;
+
+                // Render Leaderboard
+                const board = document.getElementById('result-leaderboard');
+                board.innerHTML = `
+                    <div class="text-xs font-bold text-slate-400 mb-2 border-b border-slate-700 pb-1 flex justify-between">
+                        <span>Pemain</span>
+                        <span>Skor Akhir</span>
+                    </div>
+                    ${this.players.map(p => `
+                        <div class="flex items-center justify-between py-1 text-xs">
+                            <span class="font-bold" style="color: ${p.color.body}">${p.name}</span>
+                            <span class="font-mono text-emerald-400 font-bold">${p.score} Pts</span>
+                        </div>
+                    `).join('')}
+                `;
+
+                document.getElementById('modal-result').classList.remove('hidden');
+            }
+        }
+
+        // Initialize Application
+        window.onload = () => {
+            window.gameApp = new FroggyGameController();
+        };
+    </script>
+</body>
+</html>
